@@ -1,0 +1,797 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ötztaler Pacing-Tool — drei Modelle im Vergleich</title>
+<style>
+  :root{
+    color-scheme: light;
+    --surface-0:#f4f3f0; --surface-1:#fcfcfb; --surface-2:#eceae5;
+    --border:#dcdad3; --border-strong:#c3c0b6;
+    --text-primary:#0b0b0b; --text-secondary:#52514e; --text-muted:#79776f;
+    --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a;
+  }
+  @media (prefers-color-scheme: dark){ :root:where(:not([data-theme="light"])){
+    color-scheme: dark;
+    --surface-0:#121211; --surface-1:#1a1a19; --surface-2:#242422;
+    --border:#343430; --border-strong:#4a4a45;
+    --text-primary:#fff; --text-secondary:#c3c2b7; --text-muted:#96958b;
+    --s1:#3987e5; --s2:#d95926; --s3:#199e70; } }
+  :root[data-theme="dark"]{
+    color-scheme: dark;
+    --surface-0:#121211; --surface-1:#1a1a19; --surface-2:#242422;
+    --border:#343430; --border-strong:#4a4a45;
+    --text-primary:#fff; --text-secondary:#c3c2b7; --text-muted:#96958b;
+    --s1:#3987e5; --s2:#d95926; --s3:#199e70; }
+  *{box-sizing:border-box}
+  body{margin:0; background:var(--surface-0); color:var(--text-primary); font-size:15px; line-height:1.55;
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif; -webkit-font-smoothing:antialiased}
+  .wrap{max-width:1140px; margin:0 auto; padding:30px 22px 70px}
+  header{display:flex; justify-content:space-between; align-items:flex-start; gap:14px}
+  h1{font-size:25px; margin:0 0 6px; letter-spacing:-.02em; line-height:1.25}
+  .sub{color:var(--text-secondary); font-size:14.5px; margin:0 0 26px; max-width:74ch}
+  h2{font-size:17px; margin:36px 0 4px; letter-spacing:-.01em}
+  .h2sub{color:var(--text-muted); font-size:13.5px; margin:0 0 15px; max-width:80ch}
+  .card{background:var(--surface-1); border:1px solid var(--border); border-radius:12px; padding:19px}
+  .themebtn{background:var(--surface-1); border:1px solid var(--border); color:var(--text-secondary);
+    border-radius:8px; padding:6px 12px; font-size:13px; cursor:pointer; font-family:inherit; white-space:nowrap}
+  .themebtn:hover{border-color:var(--border-strong); color:var(--text-primary)}
+
+  .ctlrow{display:flex; flex-wrap:wrap; gap:18px 26px; align-items:flex-end}
+  .ctl{display:flex; flex-direction:column; gap:5px}
+  .ctl label{font-size:11.5px; color:var(--text-muted); font-weight:600; letter-spacing:.03em; text-transform:uppercase}
+  .ctl input[type=number]{width:98px; padding:8px 10px; font-size:15px; font-family:inherit; font-variant-numeric:tabular-nums;
+    background:var(--surface-2); color:var(--text-primary); border:1px solid var(--border); border-radius:8px}
+  input[type=range]{accent-color:var(--s3)}
+  .presets{display:flex; gap:8px; flex-wrap:wrap; margin-top:14px}
+  .preset{background:var(--surface-2); border:1px solid var(--border); color:var(--text-secondary);
+    border-radius:999px; padding:5px 13px; font-size:12.5px; cursor:pointer; font-family:inherit}
+  .preset:hover{border-color:var(--border-strong); color:var(--text-primary)}
+  .derived{font-size:13px; color:var(--text-muted); margin-top:14px; padding-top:13px; border-top:1px solid var(--border);
+    font-variant-numeric:tabular-nums; line-height:1.75}
+  .derived b{color:var(--text-secondary); font-weight:600}
+
+  .tiles{display:grid; grid-template-columns:repeat(auto-fit,minmax(215px,1fr)); gap:13px; margin-top:15px}
+  .tile{background:var(--surface-1); border:1px solid var(--border); border-radius:12px; padding:16px 18px; position:relative; overflow:hidden}
+  .tile::before{content:""; position:absolute; left:0; top:0; bottom:0; width:3px; background:var(--tc)}
+  .tile .lab{font-size:11.5px; color:var(--text-muted); font-weight:600; letter-spacing:.03em; text-transform:uppercase; display:flex; align-items:center; gap:7px}
+  .dot{width:9px; height:9px; border-radius:50%; background:var(--tc); flex:none}
+  .tile .val{font-size:30px; font-weight:650; letter-spacing:-.025em; font-variant-numeric:tabular-nums; margin:7px 0 3px; line-height:1}
+  .tile .note{font-size:12.5px; color:var(--text-muted); line-height:1.45}
+
+  /* pacing grid */
+  .pgrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(228px,1fr)); gap:11px 20px}
+  .p{display:grid; grid-template-columns:1fr auto; gap:2px 8px; align-items:center}
+  .p .nm{font-size:12.5px; color:var(--text-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+  .p .pc{font-size:12.5px; font-variant-numeric:tabular-nums; color:var(--text-primary); font-weight:600;
+    min-width:88px; text-align:right; line-height:1.35}
+  .p .pc .vam{color:var(--s3); font-weight:650}
+  .p .pc .spd{color:var(--text-muted); font-weight:500}
+  .tile .vamline{font-size:12.5px; color:var(--text-secondary); margin:0 0 5px; font-variant-numeric:tabular-nums}
+  .tile .vamline b{color:var(--text-primary); font-weight:650}
+  td .sub2{font-size:11px; color:var(--text-muted); font-weight:400; margin-top:1px; font-variant-numeric:tabular-nums}
+  tr.total td .sub2{color:var(--text-secondary)}
+  .p input[type=range]{grid-column:1/-1; width:100%; height:4px}
+  .p.climb .nm{font-weight:600; color:var(--text-primary)}
+
+  .legend{display:flex; gap:16px; flex-wrap:wrap; margin:0 0 13px; font-size:13px; color:var(--text-secondary)}
+  .legend span{display:flex; align-items:center; gap:7px}
+  .chart-scroll{overflow-x:auto}
+  svg{display:block; max-width:100%}
+  .gridline{stroke:var(--border); stroke-width:1}
+  .axis-txt{fill:var(--text-muted); font-size:11.5px; font-variant-numeric:tabular-nums}
+  .cat-txt{fill:var(--text-secondary); font-size:12.5px}
+  .ax-title{fill:var(--text-muted); font-size:11.5px; letter-spacing:.03em}
+  .bar{cursor:pointer} .bar:hover{opacity:.82}
+  .val-txt{fill:var(--text-secondary); font-size:11px; font-variant-numeric:tabular-nums}
+
+  table{border-collapse:collapse; width:100%; font-size:13px; font-variant-numeric:tabular-nums}
+  th,td{text-align:right; padding:7px 9px; border-bottom:1px solid var(--border); white-space:nowrap}
+  th{color:var(--text-muted); font-size:11px; font-weight:600; letter-spacing:.03em; text-transform:uppercase; border-bottom:1px solid var(--border-strong)}
+  td:first-child,th:first-child{text-align:left; white-space:normal}
+  tbody tr:hover{background:var(--surface-2)}
+  tr.total td{font-weight:650; border-top:1px solid var(--border-strong); border-bottom:none}
+  .c1{color:var(--s1)} .c2{color:var(--s2)} .c3{color:var(--s3)}
+  .swatch{display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:5px; vertical-align:middle}
+
+  #tip{position:fixed; pointer-events:none; opacity:0; transition:opacity .1s; z-index:50;
+    background:var(--surface-1); border:1px solid var(--border-strong); border-radius:9px; padding:9px 12px;
+    font-size:12.5px; line-height:1.5; box-shadow:0 6px 22px rgba(0,0,0,.16); max-width:270px}
+  #tip .tt{font-weight:650; margin-bottom:4px; font-size:13px}
+  #tip .tr{display:flex; justify-content:space-between; gap:16px; font-variant-numeric:tabular-nums}
+  #tip .tr span:first-child{color:var(--text-muted)}
+  .note-box{background:var(--surface-1); border:1px solid var(--border); border-left:3px solid var(--s3);
+    border-radius:10px; padding:15px 17px; margin-top:14px; font-size:13.5px; color:var(--text-secondary); line-height:1.6}
+  .note-box b{color:var(--text-primary)}
+  footer{margin-top:42px; padding-top:17px; border-top:1px solid var(--border); font-size:12.5px; color:var(--text-muted); line-height:1.65}
+  @media (max-width:640px){ .wrap{padding:20px 14px 54px} h1{font-size:20px} .tile .val{font-size:25px} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><h1>Ötztaler Pacing-Tool — drei Modelle, dein Fahrer</h1></div>
+    <button class="themebtn" id="themebtn">Dark</button>
+  </header>
+  <p class="sub">
+    Beide Original-Tabellen sind exakt nachgebaut (sie reproduzieren ihre eigenen Werte auf Sekunden).
+    Dazu kommt eine dritte Rechnung, die die starken Seiten beider kombiniert und um das ergänzt,
+    was in keiner von beiden steckt: Luftdichte nach Höhe, Windschatten und einen aus deiner
+    Körpergröße abgeleiteten Luftwiderstand.
+  </p>
+
+  <h2>1 · Stimmt die W/kg → VAM-Umrechnung überein?</h2>
+  <p class="h2sub">Kletterleistung pro Kilo gegen die daraus resultierende Höhenmeter-Rate, beide Modelle bei gleicher Steigung.</p>
+  <div class="card">
+    <div class="ctlrow" style="margin-bottom:16px">
+      <div class="ctl"><label for="vamGrade">Steigung: <span id="vamGradeV">7,0</span> %</label>
+        <input type="range" id="vamGrade" min="30" max="120" step="1" value="70" style="width:210px"></div>
+      <div class="ctl"><label for="vamMass">Gesamtgewicht (kg)</label><input type="number" id="vamMass" value="81" min="50" max="130" step="0.5"></div>
+    </div>
+    <div class="legend">
+      <span><span class="dot" style="--tc:var(--s1)"></span>Google-Sheet · C<sub>rr</sub> 0,0038 · CdA 0,45</span>
+      <span><span class="dot" style="--tc:var(--s2)"></span>kapi-xlsx · C<sub>rr</sub> 0,0051 · CdA 0,343</span>
+    </div>
+    <div class="chart-scroll"><svg id="vamChart"></svg></div>
+    <div class="note-box" id="vamNote"></div>
+  </div>
+
+  <h2>2 · Dein Fahrer</h2>
+  <p class="h2sub">Körpergröße und Gewicht liefern über die Stirnflächen-Regression realistische CdA-Werte je Position.</p>
+  <div class="card">
+    <div class="ctlrow">
+      <div class="ctl"><label for="wRider">Fahrer (kg)</label><input type="number" id="wRider" value="72" min="40" max="130" step="0.5"></div>
+      <div class="ctl"><label for="hRider">Größe (cm)</label><input type="number" id="hRider" value="180" min="140" max="210" step="1"></div>
+      <div class="ctl"><label for="wBike">Rad + Ausrüstung (kg)</label><input type="number" id="wBike" value="9" min="5" max="20" step="0.1"></div>
+      <div class="ctl"><label for="ftp">FTP (Watt)</label><input type="number" id="ftp" value="290" min="120" max="480" step="1"></div>
+      <div class="ctl"><label for="temp">Temperatur Tal (°C)</label><input type="number" id="temp" value="20" min="-5" max="40" step="1"></div>
+      <div class="ctl"><label for="block">Startblock (Min. nach 06:30)</label><input type="number" id="block" value="0" min="0" max="30" step="1"></div>
+    </div>
+    <div class="presets">
+      <button class="preset" data-r="66" data-h="172" data-b="9.5" data-f="254">Google-Musterfahrer</button>
+      <button class="preset" data-r="72" data-h="180" data-b="9" data-f="290">kapi-Musterfahrer</button>
+      <button class="preset" data-r="75" data-h="182" data-b="9" data-f="225">Finisher 3,0 W/kg</button>
+      <button class="preset" data-r="70" data-h="178" data-b="8.5" data-f="315">Ambitioniert 4,5 W/kg</button>
+    </div>
+    <div class="derived" id="derived"></div>
+  </div>
+
+  <h2>3 · Pass-Pacing</h2>
+  <p class="h2sub">
+    Prozent der FTP je Abschnitt. Anstiege sind hervorgehoben — dort entscheidet sich das Rennen.
+    Die Werte steuern <b>meine Kalkulation</b>; mit dem Schalter unten laufen sie auch durch die beiden Original-Modelle.
+  </p>
+  <div class="card">
+    <div class="pgrid" id="pgrid"></div>
+    <div class="ctlrow" style="margin-top:20px; padding-top:16px; border-top:1px solid var(--border)">
+      <div class="ctl"><label for="cap">Abfahrts-vmax: <span id="capV">70</span> km/h</label>
+        <input type="range" id="cap" min="40" max="105" step="1" value="70" style="width:200px"></div>
+      <div class="ctl"><label for="draft">Windschatten im Tal: <span id="draftV">25</span> %</label>
+        <input type="range" id="draft" min="0" max="45" step="1" value="25" style="width:180px"></div>
+      <div class="ctl"><label for="pause">Pausen gesamt: <span id="pauseV">6</span> min</label>
+        <input type="range" id="pause" min="0" max="45" step="1" value="6" style="width:180px"></div>
+      <div class="ctl"><label style="text-transform:none; font-size:12.5px; color:var(--text-secondary); font-weight:400; display:flex; align-items:center; gap:8px; cursor:pointer">
+        <input type="checkbox" id="applyAll" style="accent-color:var(--s3); width:16px; height:16px"> Mein Pacing auf alle drei Modelle anwenden</label></div>
+      <button class="preset" id="resetP" style="align-self:flex-end">Pacing zurücksetzen</button>
+    </div>
+  </div>
+
+  <h2>4 · Ergebnis</h2>
+  <p class="h2sub">Bruttozeit inkl. Pausen, Start 06:30 Uhr.</p>
+  <div class="tiles" id="tiles"></div>
+
+  <h2>5 · Abschnitt für Abschnitt</h2>
+  <p class="h2sub">Alle drei Modelle nebeneinander. Meine Kalkulation zeigt zusätzlich das erwartete Tempo und die Luftdichte in Segmentmitte.</p>
+  <div class="card" style="overflow-x:auto"><table id="tbl"></table></div>
+
+  <h2>6 · Wo die Modelle auseinanderlaufen</h2>
+  <div class="card">
+    <div class="legend">
+      <span><span class="dot" style="--tc:var(--s1)"></span>Google-Sheet</span>
+      <span><span class="dot" style="--tc:var(--s2)"></span>kapi-xlsx</span>
+      <span><span class="dot" style="--tc:var(--s3)"></span>Meine Kalkulation</span>
+    </div>
+    <div class="chart-scroll"><svg id="chart"></svg></div>
+  </div>
+
+  <h2>7 · Lenkerkarte</h2>
+  <p class="h2sub">3 × 9 cm, passt aufs Oberrohr oder in die Trikottasche. Nimmt die aktuellen Werte oben —
+    Wattvorgabe und VAM je Anstieg, Uhrzeit an jedem Punkt, dazu die offiziellen Karenzzeiten.</p>
+  <div class="card" style="display:flex; flex-wrap:wrap; gap:18px; align-items:center; justify-content:space-between">
+    <div style="font-size:13.5px; color:var(--text-secondary); max-width:52ch">
+      Die Uhrzeiten richten sich nach deinem <b>Startblock</b> (oben in Abschnitt 2). Die ersten fahren um
+      06:30 los, das Feld braucht rund 15–20 Minuten über die Linie — trag ein, wie viele Minuten nach 06:30
+      du startest. Die <b>Karenzzeiten</b> sind feste Uhrzeiten und verschieben sich dadurch <b>nicht</b>:
+      wer später startet, hat effektiv weniger Zeit.
+      <div style="margin-top:9px; font-size:12.5px; color:var(--text-muted)">
+        Zum Drucken in der Randeinstellung „Tatsächliche Größe“ bzw. 100 % wählen, sonst stimmt das Format nicht.
+      </div>
+    </div>
+    <button id="pdfbtn" style="background:var(--s3); border:none; color:#fff; border-radius:10px;
+      padding:13px 22px; font-size:14.5px; font-weight:600; font-family:inherit; cursor:pointer; white-space:nowrap">
+      Lenkerkarte als PDF erzeugen</button>
+  </div>
+
+  <footer id="foot"></footer>
+</div>
+<div id="tip"></div>
+
+<script>
+const G=9.81, R=287.058;
+
+/* ---------------- Streckenprofil (14 Segmente, aus dem Google-Sheet) ---------------- */
+// name, km, hVon, hBis, default %FTP, Windschatten-Segment, Block-Index, Anstieg?, Kurvenanteil
+const SEG = [
+  ["Sölden → Ötz (Anrollen)",   30.9, 1357,  790, 0.60, true,  0, false, 0.08],
+  ["Kühtai",                    18.9,  790, 2021, 0.85, false, 1, true , 0   ],
+  ["Abfahrt Kühtai",            25.2, 2021,  605, 0.20, false, 2, false, 0.28],
+  ["Inntal flach",               9.1,  605,  598, 0.55, true,  2, false, 0   ],
+  ["Brenner",                   37.4,  598, 1380, 0.70, true,  3, true , 0   ],
+  ["Abfahrt Brenner → Gasteig", 18.5, 1380,  965, 0.45, true,  4, false, 0.12],
+  ["Jaufenpass",                15.2,  965, 2098, 0.80, false, 5, true , 0   ],
+  ["Abfahrt Jaufen",            20.0, 2098,  709, 0.10, false, 6, false, 0.32],
+  ["Timmelsjoch T1",            14.6,  709, 1676, 0.85, false, 7, true , 0   ],
+  ["Timmelsjoch T2 (Schönau)",   4.5, 1676, 1761, 0.80, false, 7, true , 0   ],
+  ["Timmelsjoch T3 (steil)",    10.0, 1761, 2478, 0.70, false, 7, true , 0   ],
+  ["Timmelsjoch Zwischenabf.",   5.2, 2478, 2058, 0.05, false, 7, false, 0.30],
+  ["Timmelsjoch Mautrampe",      1.9, 2058, 2182, 0.85, false, 7, true , 0   ],
+  ["Abfahrt → Sölden",          16.6, 2182, 1357, 0.35, false, 8, false, 0.22]
+];
+// Kurvenmodell: auf dem Kurvenanteil c fährst du v_kurve = ALPHA · vmax,
+// auf dem Rest die freie Physik-Geschwindigkeit (max. vmax).
+// Wer 100 statt 60 km/h Spitze fährt, nimmt also auch die Kehren entsprechend schneller.
+const ALPHA = 0.55;
+function descentSpeed(vFree, vmax, c){
+  if(c<=0) return {v:Math.min(vFree,vmax), limited:false};
+  const vs=Math.min(vFree,vmax), vc=ALPHA*vmax;
+  const v=1/((1-c)/vs + c/vc);
+  return {v, limited: v < vFree*0.97};
+}
+const BLOCKS=["Anrollen","Kühtai","Abf. → Innsbruck","Brenner","Abf. → Gasteig","Jaufenpass","Abf. → St. Leonhard","Timmelsjoch","Abf. → Sölden"];
+
+/* Modell-Parameter der beiden Originale */
+const GO = {crr:0.0038, rho:1.1993, cda:g=> g>0.04?0.45:(g>0?0.28:0.30)};
+const KA = {crr:0.005113, cda:0.34319, rho:1.2};
+// kapi-Struktur: km, dz|null, %FTP|null, Fixtempo|null, Pause(s), Block
+const MB = [
+  [31.0,null,null,51.438,  0,0],[17.7,1237,0.861,null,  0,1],[35.7,null,null,49.676, 80,2],
+  [35.9,null,null,30.203,  0,3],[20.0,null,null,39.092,120,4],[14.9,1109,0.831,null, 80,5],
+  [20.1,null,null,51.075,  0,6],[27.5,1793,0.741,null, 80,7],[25.1,null,null,46.254,  0,8]
+];
+const KA_NAMES=["Sölden → Ötz (Anrollen)","Kühtai","Abfahrt → Innsbruck","Brenner","Abfahrt → Gasteig","Jaufenpass","Abfahrt → St. Leonhard","Timmelsjoch","Abfahrt → Sölden"];
+
+/* ---------------- Physik ---------------- */
+function solveV(P,m,grade,cda,crr,rho){
+  const th=Math.atan(grade), s=Math.sin(th), c=Math.cos(th);
+  const f=v=> m*G*v*s + crr*m*G*v*c + 0.5*rho*cda*v*v*v - P;
+  let lo=0.05, hi=45; if(f(lo)>0) return lo;
+  for(let i=0;i<80;i++){const md=(lo+hi)/2; if(f(md)>0) hi=md; else lo=md;}
+  return (lo+hi)/2;
+}
+// Stirnfläche nach Heil/Bassett (Rennrad ohne Aerolenker), H in m, M in kg
+const frontalArea=(hCm,kg)=> 0.0276*Math.pow(hCm/100,0.725)*Math.pow(kg,0.425)+0.1647;
+// Luftdichte in Höhe h nach Standardatmosphäre, auf Tal-Temperatur skaliert
+function rhoAt(h,tValC){
+  const T0=tValC+273.15, p=101325*Math.pow(1-2.25577e-5*h,5.25588), T=T0-0.0065*h;
+  return p/(R*T);
+}
+const MY_CRR=0.0045, DRIVETRAIN=0.975;
+const CD={climb:0.98, flat:0.70, desc:0.60};
+
+/* ---------------- Modelle ---------------- */
+// VAM = Höhenmeter pro Stunde aus Tempo und Steigung
+const vamOf=(vKmh,grade)=> vKmh/3.6*Math.sin(Math.atan(grade))*3600;
+// Vergleichs-VAM: nur Kühtai + Jaufenpass. Beide sind in allen drei Modellen
+// nahezu deckungsgleich vermessen (18,9/1231 vs. 17,7/1237 km/hm bzw. 15,2/1133 vs. 14,9/1109),
+// deshalb isoliert diese Zahl den Modellunterschied statt der Segmentierung.
+// Der Brenner bleibt bewusst draußen — kapi rechnet ihn gar nicht als Anstieg.
+function climbVam(rows,segs,idx){
+  let hm=0,tt=0;
+  idx.forEach(i=>{ hm+=segs[i].dz; tt+=rows[i].tPure; });
+  return tt>0 ? hm/tt*3600 : 0;
+}
+const REF_SEG=[1,6], REF_KAPI=[1,5];
+function runGoogle(m,ftp,pct){
+  let t=0; const rows=[];
+  SEG.forEach((s,i)=>{
+    const [nm,L,h1,h2,dp,,blk]=s, grade=(h2-h1)/(L*1000), P=(pct?pct[i]:dp)*ftp;
+    const v=solveV(P,m,grade,GO.cda(grade),GO.crr,GO.rho)*3.6;
+    const dt=L/v*3600; t+=dt;
+    rows.push({v,t:dt,tPure:dt,blk,vam:vamOf(v,grade),grade:grade*100,P});
+  });
+  const segs=SEG.map(s=>({climb:s[7],dz:s[3]-s[2]}));
+  return {rows,total:t,segs,vam:climbVam(rows,segs,REF_SEG)};
+}
+function runKapi(m,ftp,pct){
+  let t=0; const rows=[];
+  MB.forEach(([L,dz,fp,fix,pause,blk],i)=>{
+    let v,P=null,grade=null;
+    if(fp!==null){
+      let p=fp;
+      if(pct){ // eigenes Pacing auf kapis 3 Anstiege mappen
+        if(i===1) p=pct[1]; else if(i===5) p=pct[6];
+        else { const w=[8,9,10,12]; p=w.reduce((a,j)=>a+pct[j]*SEG[j][1],0)/w.reduce((a,j)=>a+SEG[j][1],0); }
+      }
+      P=p*ftp; grade=dz/(L*1000);
+      v=solveV(P,m,grade,KA.cda,KA.crr,KA.rho)*3.6;
+    } else v=fix;
+    const pure=L/v*3600, dt=pure+pause; t+=dt;
+    rows.push({v,t:dt,tPure:pure,blk,P,
+      vam: grade!==null ? vamOf(v,grade) : 0,
+      grade: grade!==null ? grade*100 : null});
+  });
+  const segs=MB.map(r=>({climb:r[2]!==null, dz:r[1]||0}));
+  return {rows,total:t,segs,vam:climbVam(rows,segs,REF_KAPI)};
+}
+function runMine(m,ftp,pct,hCm,tempC,cap,draft,pauseMin){
+  const Ap=frontalArea(hCm,m-(+document.getElementById("wBike").value||9));
+  let t=0; const rows=[];
+  SEG.forEach((s,i)=>{
+    const [nm,L,h1,h2,dp,hasDraft,blk,isClimb,corner]=s;
+    const grade=(h2-h1)/(L*1000), hMid=(h1+h2)/2, rho=rhoAt(hMid,tempC);
+    const cd = grade>0.04?CD.climb : (grade>-0.01?CD.flat : CD.desc);
+    let cda=cd*Ap;
+    if(hasDraft) cda*=(1-draft);
+    const P=(pct?pct[i]:dp)*ftp*DRIVETRAIN;
+    const vFree=solveV(P,m,grade,cda,MY_CRR,rho)*3.6;
+    let v=vFree, capped=false;
+    if(grade<0){ const d=descentSpeed(vFree,cap,corner); v=d.v; capped=d.limited; }
+    const dt=L/v*3600; t+=dt;
+    rows.push({v,vFree,t:dt,tPure:dt,blk,rho,cda,capped,corner,grade:grade*100,
+      vam:vamOf(v,grade), P:(pct?pct[i]:dp)*ftp});
+  });
+  t+=pauseMin*60;
+  const segs=SEG.map(s=>({climb:s[7],dz:s[3]-s[2]}));
+  return {rows,total:t,Ap,segs,vam:climbVam(rows,segs,REF_SEG)};
+}
+
+/* ---------------- Helfer ---------------- */
+const hms=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60);return `${h}:${String(m).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`;};
+const mmss=s=>{s=Math.round(Math.abs(s));return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;};
+const startSec=()=> 6.5*3600 + (+document.getElementById("block").value||0)*60;
+const clock=s=>{const t=startSec()+s,h=Math.floor(t/3600)%24,m=Math.floor(t%3600/60);return `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}`;};
+const de=(n,d=1)=>n.toLocaleString("de-DE",{minimumFractionDigits:d,maximumFractionDigits:d});
+const tip=document.getElementById("tip");
+function showTip(html,e){tip.innerHTML=html;tip.style.opacity=1;
+  tip.style.left=Math.min(e.clientX+14,innerWidth-285)+"px";tip.style.top=Math.max(10,e.clientY-14)+"px";}
+const hideTip=()=>tip.style.opacity=0;
+const val=id=>+document.getElementById(id).value;
+
+/* ---------------- Pacing-Regler ---------------- */
+let PCT = SEG.map(s=>s[4]);
+function buildPacing(){
+  document.getElementById("pgrid").innerHTML = SEG.map((s,i)=>`
+    <div class="p ${s[7]?"climb":""}">
+      <div class="nm">${s[0]}</div><div class="pc" id="pc${i}"></div>
+      <input type="range" id="pr${i}" min="0" max="110" step="1" value="${Math.round(s[4]*100)}">
+    </div>`).join("");
+  SEG.forEach((s,i)=>document.getElementById("pr"+i).addEventListener("input",()=>{
+    PCT[i]=val("pr"+i)/100; render();
+  }));
+}
+
+/* ---------------- VAM-Chart ---------------- */
+function drawVam(){
+  const grade=val("vamGrade")/1000, m=val("vamMass");
+  document.getElementById("vamGradeV").textContent=de(grade*100);
+  const W=Math.max(600,Math.min(1000,innerWidth-90)), H=310, pL=62, pR=22, pT=14, pB=44;
+  const xs=[]; for(let w=1.5;w<=5.001;w+=0.05) xs.push(w);
+  const th=Math.atan(grade);
+  const f=(w,p)=>solveV(w*m,m,grade,p.cda,p.crr,p.rho)*Math.sin(th)*3600;
+  const A=xs.map(w=>f(w,{cda:0.45,crr:GO.crr,rho:GO.rho})), B=xs.map(w=>f(w,KA));
+  const yMin=Math.min(...A,...B)*0.96, yMax=Math.max(...A,...B)*1.02;
+  const X=w=>pL+(w-xs[0])/(xs[xs.length-1]-xs[0])*(W-pL-pR);
+  const Y=v=>H-pB-(v-yMin)/(yMax-yMin)*(H-pT-pB);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`;
+  for(let v=Math.ceil(yMin/100)*100; v<=yMax; v+=100){
+    s+=`<line class="gridline" x1="${pL}" y1="${Y(v).toFixed(1)}" x2="${W-pR}" y2="${Y(v).toFixed(1)}"/>`;
+    s+=`<text class="axis-txt" x="${pL-9}" y="${(Y(v)+4).toFixed(1)}" text-anchor="end">${v}</text>`;
+  }
+  for(let w=2;w<=5.001;w+=0.5){
+    s+=`<text class="axis-txt" x="${X(w).toFixed(1)}" y="${H-pB+19}" text-anchor="middle">${de(w)}</text>`;
+  }
+  s+=`<text class="ax-title" x="${pL}" y="${H-6}">W/kg (Gesamtgewicht)</text>`;
+  s+=`<text class="ax-title" x="${pL-9}" y="${pT-1}" text-anchor="end">VAM</text>`;
+  const path=arr=>arr.map((v,i)=>`${i?"L":"M"}${X(xs[i]).toFixed(1)},${Y(v).toFixed(1)}`).join("");
+  s+=`<path d="${path(A)}" fill="none" stroke="var(--s1)" stroke-width="2" stroke-linecap="round"/>`;
+  s+=`<path d="${path(B)}" fill="none" stroke="var(--s2)" stroke-width="2" stroke-linecap="round"/>`;
+  // Crossover
+  let cx=null; for(let i=1;i<xs.length;i++){ if((B[i-1]-A[i-1])*(B[i]-A[i])<0){ cx=xs[i]; break; } }
+  if(cx){
+    s+=`<line x1="${X(cx).toFixed(1)}" y1="${pT}" x2="${X(cx).toFixed(1)}" y2="${H-pB}" stroke="var(--border-strong)" stroke-width="1" stroke-dasharray="3 3"/>`;
+    s+=`<circle cx="${X(cx).toFixed(1)}" cy="${Y(f(cx,{cda:0.45,crr:GO.crr,rho:GO.rho})).toFixed(1)}" r="4.5" fill="var(--surface-1)" stroke="var(--text-secondary)" stroke-width="2"/>`;
+    s+=`<text class="axis-txt" x="${(X(cx)+8).toFixed(1)}" y="${pT+13}">Schnittpunkt ${de(cx,2)} W/kg</text>`;
+  }
+  s+=`<rect x="${pL}" y="${pT}" width="${W-pL-pR}" height="${H-pT-pB}" fill="transparent" id="vamHit"/></svg>`;
+  const el=document.getElementById("vamChart"); el.outerHTML=s.replace("<svg",'<svg id="vamChart"');
+  const svg=document.getElementById("vamChart");
+  svg.addEventListener("mousemove",e=>{
+    const r=svg.getBoundingClientRect(), sc=(W)/r.width, px=(e.clientX-r.left)*sc;
+    if(px<pL||px>W-pR) return hideTip();
+    const w=xs[0]+(px-pL)/(W-pL-pR)*(xs[xs.length-1]-xs[0]);
+    const a=f(w,{cda:0.45,crr:GO.crr,rho:GO.rho}), b=f(w,KA), d=b-a;
+    showTip(`<div class="tt">${de(w,2)} W/kg bei ${de(grade*100)} %</div>
+      <div class="tr"><span>Google</span><b>${Math.round(a)} hm/h</b></div>
+      <div class="tr"><span>kapi</span><b>${Math.round(b)} hm/h</b></div>
+      <div class="tr"><span>kapi ist</span><b>${d<0?"konservativer":"optimistischer"} (${d>0?"+":"−"}${Math.abs(Math.round(d))})</b></div>`,e);
+  });
+  svg.addEventListener("mouseleave",hideTip);
+  document.getElementById("vamNote").innerHTML = cx
+    ? `<b>Die Modelle kreuzen sich bei rund ${de(cx,2)} W/kg.</b> Darunter rechnet kapi
+       <b>konservativer</b> (langsamer) als das Google-Sheet, darüber <b>optimistischer</b>.
+       Ursache: kapi setzt einen höheren Rollwiderstand (0,0051 statt 0,0038) an — das kostet bei
+       jeder Geschwindigkeit gleich viel Anteil — dafür einen deutlich kleineren Luftwiderstand
+       (CdA 0,343 statt 0,45), der erst bei höherem Tempo ins Gewicht fällt. Bei rund 13–14 km/h
+       Klettertempo heben sich beide Effekte fast exakt auf; deshalb sind sich die Modelle am Berg
+       so einig. Je flacher der Anstieg und je stärker der Fahrer, desto weiter driften sie auseinander.`
+    : `In diesem Bereich rechnet ein Modell durchgehend konservativer — der Schnittpunkt liegt außerhalb von 1,5–5 W/kg.`;
+}
+
+/* ---------------- Haupt-Render ---------------- */
+function render(){
+  const wr=val("wRider"), wb=val("wBike"), hc=val("hRider"), ftp=val("ftp"), tc=val("temp");
+  const cap=val("cap"), draft=val("draft")/100, pauseMin=val("pause");
+  const m=wr+wb, applyAll=document.getElementById("applyAll").checked;
+  document.getElementById("capV").textContent=cap;
+  document.getElementById("draftV").textContent=Math.round(draft*100);
+  document.getElementById("pauseV").textContent=pauseMin;
+  const g=runGoogle(m,ftp,applyAll?PCT:null);
+  const k=runKapi(m,ftp,applyAll?PCT:null);
+  const y=runMine(m,ftp,PCT,hc,tc,cap,draft,pauseMin);
+
+  SEG.forEach((s,i)=>{
+    const r=y.rows[i];
+    document.getElementById("pc"+i).innerHTML =
+      `${Math.round(PCT[i]*100)} % · ${Math.round(PCT[i]*ftp)} W<br>`+
+      (s[7] ? `<span class="vam">${Math.round(r.vam).toLocaleString("de-DE")} hm/h</span>`
+            : `<span class="spd">${de(r.v)} km/h</span>`);
+  });
+
+  const Ap=y.Ap;
+  document.getElementById("derived").innerHTML=
+   `Gesamtgewicht <b>${de(m)} kg</b> · FTP <b>${de(ftp/wr,2)} W/kg</b> (Fahrer) · <b>${de(ftp/m,2)} W/kg</b> (gesamt)<br>
+    Stirnfläche aus ${hc} cm / ${de(wr)} kg: <b>${de(Ap,3)} m²</b> →
+    CdA <b>${de(CD.climb*Ap,3)}</b> bergauf · <b>${de(CD.flat*Ap,3)}</b> flach ·
+    <b>${de(CD.desc*Ap,3)}</b> bergab (im Tal mit Windschatten <b>${de(CD.flat*Ap*(1-draft),3)}</b>)<br>
+    Luftdichte: <b>${de(rhoAt(600,tc),3)}</b> kg/m³ im Inntal → <b>${de(rhoAt(2478,tc),3)}</b> am Timmelsjoch
+    (<b>${de((rhoAt(2478,tc)/rhoAt(600,tc)-1)*100)} %</b> Luftwiderstand oben)`;
+
+  const dk=k.total-y.total, dg=g.total-y.total, vm=v=>Math.round(v).toLocaleString("de-DE");
+  document.getElementById("tiles").innerHTML=`
+    <div class="tile" style="--tc:var(--s1)"><div class="lab"><span class="dot"></span>Google-Sheet</div>
+      <div class="val">${hms(g.total)}</div>
+      <div class="vamline">Ø VAM Kühtai + Jaufen <b>${vm(g.vam)} hm/h</b></div>
+      <div class="note">Ankunft ${clock(g.total)} · ${dg>=0?"+":"−"}${mmss(dg)} ggü. meiner Rechnung</div></div>
+    <div class="tile" style="--tc:var(--s2)"><div class="lab"><span class="dot"></span>kapi-xlsx</div>
+      <div class="val">${hms(k.total)}</div>
+      <div class="vamline">Ø VAM Kühtai + Jaufen <b>${vm(k.vam)} hm/h</b></div>
+      <div class="note">Ankunft ${clock(k.total)} · ${dk>=0?"+":"−"}${mmss(dk)} ggü. meiner Rechnung</div></div>
+    <div class="tile" style="--tc:var(--s3)"><div class="lab"><span class="dot"></span>Meine Kalkulation</div>
+      <div class="val">${hms(y.total)}</div>
+      <div class="vamline">Ø VAM Kühtai + Jaufen <b>${vm(y.vam)} hm/h</b></div>
+      <div class="note">Ankunft ${clock(y.total)} · Höhe + Windschatten + dein CdA + Kurvenmodell</div></div>`;
+
+  // Blöcke
+  const agg=r=>{const a=Array(9).fill(0); r.rows.forEach(x=>a[x.blk]+=x.t); return a;};
+  // Block-VAM: Höhengewinn des Blocks / Blockzeit (nur wo der Block netto steigt)
+  const aggVam=(r,segs)=>{
+    const hm=Array(9).fill(0), tt=Array(9).fill(0);
+    r.rows.forEach((x,i)=>{ hm[x.blk]+=segs[i].dz; tt[x.blk]+=x.tPure; });
+    return hm.map((h,i)=> h>50 && tt[i]>0 ? h/tt[i]*3600 : 0);
+  };
+  const bg=agg(g), bk=agg(k), by=agg(y);
+  const vg=aggVam(g,g.segs), vk=aggVam(k,k.segs), vy=aggVam(y,y.segs);
+  drawChart(bg,bk,by,vg,vk,vy);
+  drawTable(g,k,y,bg,bk,by,pauseMin);
+  document.getElementById("foot").innerHTML=
+   `<b>Methodik.</b> Alle drei Modelle lösen P = m·g·v·sin θ + C<sub>rr</sub>·m·g·v·cos θ + ½·ρ·CdA·v³ nach v auf.
+    <span class="c1">Google-Sheet</span>: Originalparameter (CdA 0,45 / 0,28 / 0,30, C<sub>rr</sub> 0,0038, ρ 1,199 konstant) — reproduziert 9:03:24.
+    <span class="c2">kapi-xlsx</span>: Parameter waren nicht dokumentiert, aus neun Anstiegs-Datenpunkten rückgerechnet
+    (C<sub>rr</sub> 0,0051, CdA 0,343, Restfehler &lt; 0,02 km/h) — reproduziert 8:30:13; Flach- und Abfahrtsabschnitte bleiben Fixtempo.
+    <span class="c3">Meine Kalkulation</span>: Segmentierung des Google-Sheets, Pacing-Logik von kapi, plus
+    Stirnfläche A<sub>p</sub> = 0,0276·H<sup>0,725</sup>·M<sup>0,425</sup> + 0,1647 (Heil/Bassett, Rennrad ohne Aerolenker)
+    mit C<sub>d</sub> 0,98 bergauf / 0,70 flach / 0,60 bergab, höhenabhängiger Luftdichte nach Standardatmosphäre,
+    C<sub>rr</sub> 0,0045, 2,5 % Antriebsverlust und Windschatten nur auf Tal- und Rollabschnitten.
+    <b>Abfahrten</b> laufen über ein Kurvenmodell statt über einen harten Deckel: auf dem Kurvenanteil c einer Abfahrt
+    (8 % im Tal bis 32 % am Jaufen) fährst du 0,55 · vmax, auf dem Rest die freie Physik-Geschwindigkeit, gedeckelt bei vmax —
+    der Schnitt ist das harmonische Mittel. Wer 100 km/h Spitze fährt, nimmt damit auch die Kehren entsprechend
+    schneller, und das Ergebnis nähert sich bei hoher vmax der reinen Physik an.
+    <br><br>
+    <b>Datengrundlage.</b> Die beiden verglichenen Pacing-Tabellen stammen nicht von mir:
+    das Google-Sheet <span class="c1">„Ötzi Pacing Analyse“</span> wurde von <b>Jürgen Pansy</b> erstellt und von
+    <b>Johannes Heinrich</b> aufbereitet; die Excel-Tabelle <span class="c2">„oetztaler pacing“</span> stammt von <b>kapi</b>.
+    Beide Modelle sind hier nur nachgerechnet und mit ihren Originalwerten verifiziert —
+    die inhaltliche Arbeit an Streckenprofil und Pacing-Logik liegt bei den genannten Autoren.`;
+}
+
+function drawChart(a,b,c,va,vb,vc){
+  const W=Math.max(680,Math.min(1050,innerWidth-90)), pL=152, pR=70, pT=8, rowH=58, barH=13, gap=2;
+  const H=pT+a.length*rowH+32, max=Math.max(...a,...b,...c)*1.12;
+  const X=v=>pL+v/max*(W-pL-pR);
+  let s=`<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">`;
+  for(let t=0;t<=max;t+=900){
+    s+=`<line class="gridline" x1="${X(t).toFixed(1)}" y1="${pT}" x2="${X(t).toFixed(1)}" y2="${pT+a.length*rowH}"/>`;
+    s+=`<text class="axis-txt" x="${X(t).toFixed(1)}" y="${pT+a.length*rowH+18}" text-anchor="middle">${Math.round(t/60)}'</text>`;
+  }
+  a.forEach((_,i)=>{
+    const y0=pT+i*rowH+8;
+    s+=`<text class="cat-txt" x="${pL-12}" y="${y0+barH*2+4}" text-anchor="end">${BLOCKS[i]}</text>`;
+    [[a[i],"var(--s1)","Google"],[b[i],"var(--s2)","kapi"],[c[i],"var(--s3)","Meine"]].forEach(([v,col,lab],k)=>{
+      const yy=y0+k*(barH+gap);
+      s+=`<rect class="bar" x="${pL}" y="${yy}" width="${Math.max(2,X(v)-pL).toFixed(1)}" height="${barH}" rx="4" fill="${col}"
+            data-l="${lab}" data-i="${i}" data-v="${v}"/>`;
+      s+=`<text class="val-txt" x="${(X(v)+6).toFixed(1)}" y="${yy+barH-2.5}">${hms(v).replace(/^0:/,"")}</text>`;
+    });
+  });
+  s+=`</svg>`;
+  document.getElementById("chart").outerHTML=s.replace("<svg",'<svg id="chart" role="img" aria-label="Zeit je Streckenblock, drei Modelle"');
+  document.querySelectorAll("#chart .bar").forEach(r=>{
+    r.addEventListener("mousemove",e=>{const i=+r.dataset.i;
+      const vv=v=> v>5 ? ` <span style="opacity:.7">· ${Math.round(v).toLocaleString("de-DE")} hm/h</span>` : "";
+      showTip(`<div class="tt">${BLOCKS[i]}</div>
+        <div class="tr"><span><span class="swatch" style="background:var(--s1)"></span>Google</span><b>${hms(a[i])}${vv(va[i])}</b></div>
+        <div class="tr"><span><span class="swatch" style="background:var(--s2)"></span>kapi</span><b>${hms(b[i])}${vv(vb[i])}</b></div>
+        <div class="tr"><span><span class="swatch" style="background:var(--s3)"></span>Meine</span><b>${hms(c[i])}${vv(vc[i])}</b></div>`,e);});
+    r.addEventListener("mouseleave",hideTip);
+  });
+}
+
+const vmN=v=>Math.round(v).toLocaleString("de-DE");
+// zweizeilige Zelle: Zeit oben, VAM (bergauf) bzw. Tempo (sonst) darunter
+function cell(t,vam,v,cls,extra=""){
+  const second = vam>5 ? `${vmN(vam)} hm/h` : `${de(v)} km/h`;
+  return `<td class="${cls}"><div>${hms(t)}</div>
+    <div class="sub2">${second}${extra}</div></td>`;
+}
+function drawTable(g,k,y,bg,bk,by,pauseMin){
+  // wie viele Feinsegmente gehören zu jedem kapi-Block?
+  const cnt=Array(9).fill(0); SEG.forEach(s=>cnt[s[6]]++);
+  const first=Array(9).fill(-1); SEG.forEach((s,i)=>{ if(first[s[6]]<0) first[s[6]]=i; });
+
+  let s=`<thead><tr><th>Abschnitt</th><th>km</th><th>Steig.</th><th>% FTP</th><th>Watt</th>
+    <th><span class="swatch" style="background:var(--s1)"></span>Google</th>
+    <th><span class="swatch" style="background:var(--s2)"></span>kapi</th>
+    <th><span class="swatch" style="background:var(--s3)"></span>Meine</th>
+    <th>Luft</th></tr></thead><tbody>`;
+  SEG.forEach((sg,i)=>{
+    const r=y.rows[i], gr=g.rows[i], blk=sg[6];
+    s+=`<tr><td>${sg[0]}</td><td>${de(sg[1])}</td><td>${de(r.grade)} %</td>
+      <td>${Math.round(PCT[i]*100)} %</td><td>${Math.round(r.P)}</td>`;
+    s+=cell(gr.t,gr.vam,gr.v,"c1");
+    if(first[blk]===i){
+      const kr=k.rows[blk], span=cnt[blk];
+      const lbl=span>1?`<div class="sub2" style="opacity:.75">${KA_NAMES[blk]} (${span} Segmente)</div>`:"";
+      const second = kr.vam>5 ? `${vmN(kr.vam)} hm/h` : `${de(kr.v)} km/h`;
+      s+=`<td class="c2" rowspan="${span}" style="vertical-align:middle; ${span>1?"background:var(--surface-2)":""}">
+            <div>${hms(kr.t)}</div><div class="sub2">${second}${kr.grade===null?" · fix":""}</div>${lbl}</td>`;
+    }
+    s+=cell(r.t,r.vam,r.v,"c3",r.corner>0?` <span style="opacity:.7">(frei ${de(r.vFree)})</span>`:"");
+    s+=`<td>${de(r.rho,3)}</td></tr>`;
+  });
+  s+=`<tr><td colspan="7" style="text-align:right; color:var(--text-muted)">Pausen</td>
+      <td class="c3">${hms(pauseMin*60)}</td><td></td></tr>`;
+  s+=`<tr class="total"><td>Gesamt</td><td>227,9</td><td></td><td></td><td></td>
+      <td class="c1"><div>${hms(g.total)}</div><div class="sub2">${vmN(g.vam)} hm/h</div></td>
+      <td class="c2"><div>${hms(k.total)}</div><div class="sub2">${vmN(k.vam)} hm/h</div></td>
+      <td class="c3"><div>${hms(y.total)}</div><div class="sub2">${vmN(y.vam)} hm/h</div></td>
+      <td></td></tr></tbody>`;
+  s+=`<tfoot><tr><td colspan="9" style="border:none; padding-top:11px; color:var(--text-muted); font-size:12px; white-space:normal">
+      Zweite Zeile je Modell: <b>VAM</b> bei Anstiegen, Tempo bei Flach- und Abfahrtsabschnitten.
+      kapi hat nur neun grobe Abschnitte — die grau hinterlegten Zellen fassen deshalb mehrere Feinsegmente zusammen.
+      <b>fix</b> = kapi rechnet dort ein festes Tempo statt Leistung. Bei Abfahrten steht in Klammern das freie
+      Physik-Tempo ohne Kurven; die Hauptzahl ist der Schnitt inklusive Kehren bei deiner vmax.
+      In der Gesamtzeile ist die VAM die Ø-Kletterrate über Kühtai und Jaufenpass — die beiden Anstiege, die in allen drei Modellen praktisch identisch vermessen sind und den Modellunterschied deshalb sauber isolieren.</td></tr></tfoot>`;
+  document.getElementById("tbl").innerHTML=s;
+}
+
+/* =======================================================================
+   Lenkerkarte 3 × 9 cm als PDF — eigener Minimal-Generator, keine Bibliothek,
+   damit die Karte auch ohne Internet erzeugt und gedruckt werden kann.
+   ======================================================================= */
+const MM=2.834645669;            // 1 mm in PDF-Punkten
+const PW=30*MM, PH=90*MM;        // 3 × 9 cm
+
+// Helvetica-Zeichenbreiten (1/1000 em) für rechtsbündigen Satz
+const WN={" ":278,"!":278,'"':355,"%":889,"'":191,"(":333,")":333,"+":584,",":278,"-":333,".":278,"/":278,
+  ":":278,";":278,"<":584,"=":584,">":584,"?":556,"·":278,"×":584,
+  A:667,B:667,C:722,D:722,E:667,F:611,G:778,H:722,I:278,J:500,K:667,L:556,M:833,N:722,O:778,
+  P:667,Q:778,R:722,S:667,T:611,U:722,V:667,W:944,X:667,Y:667,Z:611,
+  a:556,b:556,c:500,d:556,e:556,f:278,g:556,h:556,i:222,j:222,k:500,l:222,m:833,n:556,o:556,
+  p:556,q:556,r:333,s:500,t:278,u:556,v:500,w:722,x:500,y:500,z:500,
+  "ä":556,"ö":556,"ü":556,"Ä":667,"Ö":778,"Ü":722,"ß":556};
+const WB={" ":278,"!":333,'"':474,"%":889,"'":238,"(":333,")":333,"+":584,",":278,"-":333,".":278,"/":278,
+  ":":333,";":333,"<":584,"=":584,">":584,"?":611,"·":278,"×":584,
+  A:722,B:722,C:722,D:722,E:667,F:611,G:778,H:722,I:278,J:556,K:722,L:611,M:833,N:722,O:778,
+  P:667,Q:778,R:722,S:667,T:611,U:722,V:667,W:944,X:667,Y:667,Z:611,
+  a:556,b:611,c:556,d:611,e:556,f:333,g:611,h:611,i:278,j:278,k:556,l:278,m:889,n:611,o:611,
+  p:611,q:611,r:389,s:556,t:333,u:611,v:556,w:778,x:556,y:556,z:500,
+  "ä":556,"ö":611,"ü":611,"Ä":722,"Ö":778,"Ü":722,"ß":611};
+const digitsW=556;
+function textW(str,size,bold){
+  const T=bold?WB:WN; let w=0;
+  for(const ch of str) w += (/[0-9]/.test(ch)?digitsW:(T[ch]!==undefined?T[ch]:556));
+  return w/1000*size;
+}
+// WinAnsi-Escaping: reines ASCII im Stream, damit Länge == Bytezahl
+const WINMAP={"€":0x80,"‚":0x82,"ƒ":0x83,"„":0x84,"…":0x85,"†":0x86,
+  "‡":0x87,"ˆ":0x88,"‰":0x89,"Š":0x8a,"‹":0x8b,"Œ":0x8c,"Ž":0x8e,
+  "‘":0x91,"’":0x92,"“":0x93,"”":0x94,"•":0x95,"–":0x96,"—":0x97,
+  "˜":0x98,"™":0x99,"š":0x9a,"›":0x9b,"œ":0x9c,"ž":0x9e,"Ÿ":0x9f};
+const PRE={"→":">","←":"<","–":"-","—":"-","−":"-","’":"'","‘":"'","“":'"',"”":'"',"…":"...","⌐":""};
+function pdfStr(s){
+  let o="";
+  for(const raw of s){
+    const ch = PRE[raw]!==undefined ? PRE[raw] : raw;
+    for(const c1 of ch){
+      let c = WINMAP[c1]!==undefined ? WINMAP[c1] : c1.codePointAt(0);
+      if(c>255) c=63;                                 // '?' für alles Unbekannte
+      if(c1==="("||c1===")"||c1==="\\") o+="\\"+c1;
+      else if(c<32||c>126) o+="\\"+c.toString(8).padStart(3,"0");
+      else o+=String.fromCharCode(c);
+    }
+  }
+  return o;
+}
+class Card{
+  constructor(){ this.s=""; }
+  rgb(h){ return [parseInt(h.slice(1,3),16)/255, parseInt(h.slice(3,5),16)/255, parseInt(h.slice(5,7),16)/255]
+            .map(v=>v.toFixed(3)).join(" "); }
+  rect(x,y,w,h,col){ this.s+=`${this.rgb(col)} rg\n${x.toFixed(2)} ${y.toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f\n`; }
+  txt(str,x,y,size,col,bold,align){
+    const t=pdfStr(str);
+    let xx=x;
+    if(align==="r") xx=x-textW(str,size,bold);
+    else if(align==="c") xx=x-textW(str,size,bold)/2;
+    this.s+=`BT ${this.rgb(col)} rg /${bold?"F2":"F1"} ${size} Tf ${xx.toFixed(2)} ${y.toFixed(2)} Td (${t}) Tj ET\n`;
+  }
+  build(){
+    const objs=[];
+    objs[1]="<</Type/Catalog/Pages 2 0 R>>";
+    objs[2]="<</Type/Pages/Kids[3 0 R]/Count 1>>";
+    objs[3]=`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${PW.toFixed(2)} ${PH.toFixed(2)}]`+
+            `/Resources<</Font<</F1 5 0 R/F2 6 0 R>>>>/Contents 4 0 R>>`;
+    objs[4]=`<</Length ${this.s.length}>>\nstream\n${this.s}endstream`;
+    objs[5]="<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>";
+    objs[6]="<</Type/Font/Subtype/Type1/BaseFont/Helvetica-Bold/Encoding/WinAnsiEncoding>>";
+    let out="%PDF-1.4\n"; const off=[];
+    for(let i=1;i<=6;i++){ off[i]=out.length; out+=`${i} 0 obj\n${objs[i]}\nendobj\n`; }
+    const xref=out.length;
+    out+=`xref\n0 7\n0000000000 65535 f \n`;
+    for(let i=1;i<=6;i++) out+=String(off[i]).padStart(10,"0")+" 00000 n \n";
+    out+=`trailer\n<</Size 7/Root 1 0 R>>\nstartxref\n${xref}\n%%EOF`;
+    const bytes=new Uint8Array(out.length);
+    for(let i=0;i<out.length;i++) bytes[i]=out.charCodeAt(i)&0xff;
+    return new Blob([bytes],{type:"application/pdf"});
+  }
+}
+
+// Karenzzeiten (absolute Uhrzeiten, unabhängig vom Startblock)
+const KARENZ={1:"9:30",4:"12:15",6:"14:30",7:"15:30",10:"18:00"};
+// Kurznamen für die schmale Karte
+const CARD_NAME=["Anrollen","KÜHTAI","Abf. Kühtai","Inntal","BRENNER","Abf. Gasteig","JAUFENPASS",
+  "Abf. Jaufen","TIMMELS. I","SCHÖNAU","TIMMELS. II","Zwischenabf.","MAUTRAMPE","Abf. Sölden"];
+
+function makeCard(){
+  const wr=val("wRider"), wb=val("wBike"), ftp=val("ftp"), m=wr+wb;
+  const y=runMine(m,ftp,PCT,val("hRider"),val("temp"),val("cap"),val("draft")/100,val("pause"));
+  const C=new Card();
+  const INK="#14140f", MID="#55554e", LIGHT="#86867c", WHITE="#ffffff",
+        DARK="#1b1b1a", TINT="#e8f5ef", ACC="#12996a", GREY="#9c9c93";
+
+  // ---------- Kopf ----------
+  // Alles in Weiß und fett: Grau auf Schwarz kommt im Druck nicht durch.
+  // pair() verkleinert beide Seiten gemeinsam, falls sie sonst kollidieren würden.
+  const pair=(l,r,yb,sl,sr,bl=true,br=true)=>{
+    let a=sl, b=sr;
+    while(a>3.2 && textW(l,a,bl)+textW(r,b,br) > PW-8-2.5){ a-=0.1; b-=0.1; }
+    C.txt(l,4,yb,a,WHITE,bl);
+    C.txt(r,PW-4,yb,b,WHITE,br,"r");
+  };
+  const hH=38;
+  C.rect(0,PH-hH,PW,hH,DARK);
+  pair("ÖTZTALER", clock(y.total), PH-14, 8.4, 9);
+  pair("PACING-KARTE", "ZIEL", PH-21.5, 4.7, 4.7);
+  pair(`${ftp} W · ${de(ftp/wr,2)} W/kg`, hms(y.total), PH-28.5, 4.7, 5.2);
+  pair(`${de(m)} kg · Start ${clock(0)}`, `Ø ${Math.round(y.vam)} hm/h`, PH-35, 4.7, 4.7);
+
+  // ---------- Zeilen aufbauen ----------
+  let cum=0, km=0; const rows=[];
+  rows.push({t:"s",name:"START SÖLDEN",km:0,time:clock(0)});
+  SEG.forEach((sg,i)=>{
+    const r=y.rows[i]; cum+=r.t; km+=sg[1];
+    const kz=KARENZ[i];
+    if(sg[7] && sg[1]>=1.5){
+      rows.push({t:"c",name:CARD_NAME[i],
+        w:Math.round(r.P), sub:`${de(sg[1])} km · ${Math.round(sg[3]-sg[2])} hm · ${Math.round(r.vam)} hm/h`,
+        km:Math.round(km), time:clock(cum), kz});
+    } else {
+      rows.push({t:"t",name:CARD_NAME[i],
+        km:Math.round(km), time:clock(cum), w:sg[7]?Math.round(r.P):null, kz});
+    }
+  });
+  rows.push({t:"z",name:"ZIEL SÖLDEN",km:228,time:clock(y.total)});
+
+  // ---------- Höhen so wählen, dass alles sicher auf die Karte passt ----------
+  const top=PH-hH-4, bottom=17.5, avail=top-bottom;
+  const nC=rows.filter(r=>r.t==="c").length,
+        nZ=rows.filter(r=>r.t==="s"||r.t==="z").length,
+        nT=rows.length-nC-nZ,
+        nK=rows.filter(r=>r.kz).length;
+  let hC=17.5, hT=9.6, hZ=12.1, hK=3.9;
+  const need=nC*hC+nT*hT+nZ*hZ+nK*hK, scale=Math.min(1,avail/need);
+  hC*=scale; hT*=scale; hZ*=scale; hK*=scale;
+
+  let yy=top;
+  rows.forEach(r=>{
+    if(r.t==="c"){
+      yy-=hC;
+      C.rect(0,yy,PW,hC-1.2,TINT);
+      C.rect(0,yy,1.8,hC-1.2,ACC);
+      // Name so weit verkleinern, dass er nie in die Wattzahl läuft
+      const wTxt=r.w+" W", wW=textW(wTxt,6.6,true);
+      let fs=6; while(fs>4.2 && textW(r.name,fs,true) > PW-4.5-4-wW-2.5) fs-=0.1;
+      C.txt(r.name,4.5,yy+hC-7.2,fs,INK,true);
+      C.txt(wTxt,PW-4,yy+hC-7,6.6,ACC,true,"r");
+      C.txt(r.sub,4.5,yy+3.2,3.7,MID,false);
+      C.txt(r.time,PW-4,yy+3.2,5,INK,true,"r");
+    } else if(r.t==="s"||r.t==="z"){
+      yy-=hZ;
+      C.rect(0,yy,PW,hZ-1.6,DARK);
+      C.txt(r.name,4.5,yy+3.4,5,WHITE,true);
+      C.txt(r.time,PW-4,yy+3.4,5.6,WHITE,true,"r");
+    } else {
+      yy-=hT;
+      C.txt(r.name+(r.w?`  ${r.w} W`:""),4.5,yy+3,4.4,MID,false);
+      C.txt(`${r.km} · ${r.time}`,PW-4,yy+3,4.4,MID,false,"r");
+    }
+    if(r.kz){
+      // Puffer = Karenzzeit minus prognostizierte Ankunft (absolute Uhrzeiten)
+      const [kh,kmn]=r.kz.split(":").map(Number), [ah,amn]=r.time.split(":").map(Number);
+      const buf=(kh*60+kmn)-(ah*60+amn);
+      const sign=buf>=0?"+":"−", txt=`Karenz ${r.kz} · ${sign}${Math.floor(Math.abs(buf)/60)}:${String(Math.abs(buf)%60).padStart(2,"0")}`;
+      C.txt(txt,PW-4,yy-2.9,3.3, buf>=0?"#4a7a1e":"#c2410c", buf<0, "r");
+      yy-=hK;
+    }
+  });
+
+  // ---------- Fuß ----------
+  C.rect(0,0,PW,15.5,"#f2f1ed");
+  C.txt("Karenz = offizielles Zeitlimit (Uhrzeit).",4,11,3.4,MID,false);
+  C.txt("Uhrzeiten inkl. Startblock. Roadbook prüfen.",4,7,3.4,MID,false);
+  C.txt("Daten: J. Pansy / J. Heinrich · kapi",4,2.9,3.3,MID,false);
+  return C.build();
+}
+function downloadCard(){
+  const url=URL.createObjectURL(makeCard());
+  const a=document.createElement("a");
+  a.href=url; a.download="oetztaler-lenkerkarte.pdf"; a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),4000);
+}
+
+/* ---------------- Events ---------------- */
+["wRider","wBike","hRider","ftp","temp","cap","draft","pause","block"].forEach(id=>
+  document.getElementById(id).addEventListener("input",render));
+document.getElementById("pdfbtn").addEventListener("click",downloadCard);
+["vamGrade","vamMass"].forEach(id=>document.getElementById(id).addEventListener("input",drawVam));
+document.getElementById("applyAll").addEventListener("change",render);
+document.getElementById("resetP").addEventListener("click",()=>{
+  PCT=SEG.map(s=>s[4]); SEG.forEach((s,i)=>document.getElementById("pr"+i).value=Math.round(s[4]*100)); render();
+});
+document.querySelectorAll(".preset[data-r]").forEach(b=>b.addEventListener("click",()=>{
+  document.getElementById("wRider").value=b.dataset.r; document.getElementById("hRider").value=b.dataset.h;
+  document.getElementById("wBike").value=b.dataset.b; document.getElementById("ftp").value=b.dataset.f;
+  document.getElementById("vamMass").value=(+b.dataset.r)+(+b.dataset.b); render(); drawVam();
+}));
+const tb=document.getElementById("themebtn");
+tb.addEventListener("click",()=>{
+  const dark=document.documentElement.getAttribute("data-theme")==="dark"
+    ||(!document.documentElement.hasAttribute("data-theme")&&matchMedia("(prefers-color-scheme: dark)").matches);
+  document.documentElement.setAttribute("data-theme",dark?"light":"dark");
+  tb.textContent=dark?"Dark":"Light"; render(); drawVam();
+});
+addEventListener("resize",()=>{render();drawVam();});
+buildPacing(); render(); drawVam();
+</script>
+</body>
+</html>
