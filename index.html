@@ -230,8 +230,8 @@
 
   <h2>7 · Lenkerkarte</h2>
   <p class="h2sub">3 × 9 cm, passt aufs Oberrohr oder in die Trikottasche. Nimmt die aktuellen Werte oben —
-    Wattvorgabe, Ø-Tempo und VAM je Anstieg, Uhrzeit (oder wahlweise Fahrzeit ab Start) an jedem Punkt,
-    dazu die offiziellen Karenzzeiten.</p>
+    Wattvorgabe, Ø-Tempo und VAM je Anstieg, dazu Uhrzeit und/oder Fahrzeit ab Start an jedem Punkt
+    sowie die offiziellen Karenzzeiten.</p>
   <div class="card" style="display:flex; flex-wrap:wrap; gap:18px; align-items:center; justify-content:space-between">
     <div style="font-size:13.5px; color:var(--text-secondary); max-width:52ch">
       Die Uhrzeiten richten sich nach deinem <b>Startblock</b> (oben in Abschnitt 2). Die ersten fahren um
@@ -245,8 +245,14 @@
     <div style="display:flex; flex-direction:column; align-items:flex-end; gap:11px">
       <label style="display:flex; align-items:center; gap:8px; font-size:12.5px; color:var(--text-secondary);
         font-weight:400; text-transform:none; cursor:pointer; white-space:nowrap">
-        <input type="checkbox" id="cardElapsed" style="accent-color:var(--s3); width:16px; height:16px">
-        Fahrzeit ab Start statt Uhrzeit</label>
+        Zeitanzeige:
+        <select id="cardTimeMode" style="background:var(--surface-2); color:var(--text-primary);
+          border:1px solid var(--border); border-radius:8px; padding:6px 9px; font-size:13px;
+          font-family:inherit; cursor:pointer">
+          <option value="clock">Uhrzeit</option>
+          <option value="elapsed">Fahrzeit ab Start</option>
+          <option value="both">Beide</option>
+        </select></label>
       <button id="pdfbtn" style="background:var(--s3); border:none; color:#fff; border-radius:10px;
         padding:13px 22px; font-size:14.5px; font-weight:600; font-family:inherit; cursor:pointer; white-space:nowrap">
         Lenkerkarte als PDF erzeugen</button>
@@ -775,7 +781,7 @@ function makeCard(){
   pair(`${de(m)} kg · Start ${clock(0)}`, `Ø ${Math.round(y.vam)} hm/h`, PH-35, 4.7, 4.7);
 
   // ---------- Zeilen aufbauen ----------
-  const showElapsed = document.getElementById("cardElapsed").checked;
+  const timeMode = document.getElementById("cardTimeMode").value; // "clock" | "elapsed" | "both"
   let cum=0, km=0; const rows=[];
   rows.push({t:"s",name:"START SÖLDEN",km:0,time:clock(0),elapsed:elapsedHM(0)});
   SEG.forEach((sg,i)=>{
@@ -793,7 +799,16 @@ function makeCard(){
   rows.push({t:"z",name:"ZIEL SÖLDEN",km:228,time:clock(y.total),elapsed:elapsedHM(y.total)});
   // Anzeige folgt der Option oben; die Karenz-Pufferrechnung unten bleibt IMMER an der
   // echten Uhrzeit, weil Karenzzeiten feste Uhrzeiten sind (unabhängig von der Anzeige).
-  const disp=r=>showElapsed?r.elapsed:r.time;
+  // "Beide": Fahrzeit klein/gedämpft direkt links neben der (weiterhin fett gesetzten) Uhrzeit.
+  const drawTimeR=(x,yBase,sizeMain,colMain,colMuted,r)=>{
+    if(timeMode==="both"){
+      const mainW=textW(r.time,sizeMain,true), smallSize=Math.max(2.8,sizeMain*0.62);
+      C.txt(r.time,x,yBase,sizeMain,colMain,true,"r");
+      C.txt(r.elapsed,x-mainW-1.2,yBase,smallSize,colMuted,false,"r");
+    } else {
+      C.txt(timeMode==="elapsed"?r.elapsed:r.time,x,yBase,sizeMain,colMain,true,"r");
+    }
+  };
 
   // ---------- Höhen so wählen, dass alles sicher auf die Karte passt ----------
   const top=PH-hH-4, bottom=17.5, avail=top-bottom;
@@ -819,16 +834,17 @@ function makeCard(){
       C.txt(wTxt,PW-4,yy+hC-7,6.6,ACC,true,"r");
       C.txt(vTxt,PW-4-wW-vGap,yy+hC-6.6,vSize,MID,false,"r");
       C.txt(r.sub,4.5,yy+3.2,3.7,MID,false);
-      C.txt(disp(r),PW-4,yy+3.2,5,INK,true,"r");
+      drawTimeR(PW-4,yy+3.2,5,INK,MID,r);
     } else if(r.t==="s"||r.t==="z"){
       yy-=hZ;
       C.rect(0,yy,PW,hZ-1.6,DARK);
       C.txt(r.name,4.5,yy+3.4,5,WHITE,true);
-      C.txt(disp(r),PW-4,yy+3.4,5.6,WHITE,true,"r");
+      drawTimeR(PW-4,yy+3.4,5.6,WHITE,"#aaa99e",r);
     } else {
       yy-=hT;
+      const tTxt = timeMode==="both" ? `${r.elapsed} · ${r.time}` : (timeMode==="elapsed"?r.elapsed:r.time);
       C.txt(r.name+(r.w?`  ${r.w} W`:""),4.5,yy+3,4.4,MID,false);
-      C.txt(`${r.km} · ${disp(r)}`,PW-4,yy+3,4.4,MID,false,"r");
+      C.txt(`${r.km} · ${tTxt}`,PW-4,yy+3,4.4,MID,false,"r");
     }
     if(r.kz){
       // Puffer = Karenzzeit minus prognostizierte Ankunft — IMMER an der echten Uhrzeit (r.time),
