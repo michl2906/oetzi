@@ -802,9 +802,10 @@ function makeCard(){
   // "Beide": Fahrzeit klein/gedämpft direkt links neben der (weiterhin fett gesetzten) Uhrzeit.
   const drawTimeR=(x,yBase,sizeMain,colMain,colMuted,r)=>{
     if(timeMode==="both"){
-      const mainW=textW(r.time,sizeMain,true), smallSize=Math.max(2.8,sizeMain*0.62);
+      // Uhrzeit und Fahrzeit in gleicher Schriftgröße, nur Farbe/Fettung unterscheiden sie.
+      const mainW=textW(r.time,sizeMain,true);
       C.txt(r.time,x,yBase,sizeMain,colMain,true,"r");
-      C.txt(r.elapsed,x-mainW-1.2,yBase,smallSize,colMuted,false,"r");
+      C.txt(r.elapsed,x-mainW-1.6,yBase,sizeMain,colMuted,false,"r");
     } else {
       C.txt(timeMode==="elapsed"?r.elapsed:r.time,x,yBase,sizeMain,colMain,true,"r");
     }
