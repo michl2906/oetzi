@@ -802,10 +802,10 @@ function makeCard(){
   // "Beide": Fahrzeit klein/gedämpft direkt links neben der (weiterhin fett gesetzten) Uhrzeit.
   const drawTimeR=(x,yBase,sizeMain,colMain,colMuted,r)=>{
     if(timeMode==="both"){
-      // Uhrzeit und Fahrzeit in gleicher Schriftgröße, nur Farbe/Fettung unterscheiden sie.
-      const mainW=textW(r.time,sizeMain,true);
-      C.txt(r.time,x,yBase,sizeMain,colMain,true,"r");
-      C.txt(r.elapsed,x-mainW-1.6,yBase,sizeMain,colMuted,false,"r");
+      // Fahrzeit fett rechts (Hauptwert), Uhrzeit dünn links daneben — gleiche Schriftgröße.
+      const mainW=textW(r.elapsed,sizeMain,true);
+      C.txt(r.elapsed,x,yBase,sizeMain,colMain,true,"r");
+      C.txt(r.time,x-mainW-1.6,yBase,sizeMain,colMuted,false,"r");
     } else {
       C.txt(timeMode==="elapsed"?r.elapsed:r.time,x,yBase,sizeMain,colMain,true,"r");
     }
@@ -843,7 +843,7 @@ function makeCard(){
       drawTimeR(PW-4,yy+3.4,5.6,WHITE,"#aaa99e",r);
     } else {
       yy-=hT;
-      const tTxt = timeMode==="both" ? `${r.elapsed} · ${r.time}` : (timeMode==="elapsed"?r.elapsed:r.time);
+      const tTxt = timeMode==="both" ? `${r.time} · ${r.elapsed}` : (timeMode==="elapsed"?r.elapsed:r.time);
       C.txt(r.name+(r.w?`  ${r.w} W`:""),4.5,yy+3,4.4,MID,false);
       C.txt(`${r.km} · ${tTxt}`,PW-4,yy+3,4.4,MID,false,"r");
     }
